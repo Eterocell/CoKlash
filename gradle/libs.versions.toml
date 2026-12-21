@@ -20,7 +20,7 @@ multiprocess = "1.0.0"
 spotless = "8.12.0"
 quickie = "1.12.0"
 zxing = "3.5.4"
-androidx-activity-ktx = "1.13.0"
+androidx-activity-ktx = "1.13.1"
 
 [libraries]
 android-desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "android-desugar-jdk-libs" }
