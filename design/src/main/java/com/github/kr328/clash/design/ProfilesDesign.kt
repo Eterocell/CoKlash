@@ -10,8 +10,8 @@ import android.view.animation.Animation
 import android.view.animation.AnimationUtils
 import com.github.kr328.clash.design.adapter.ProfileAdapter
 import com.github.kr328.clash.design.databinding.DesignProfilesBinding
-import com.github.kr328.clash.design.databinding.DialogProfilesMenuBinding
 import com.github.kr328.clash.design.databinding.DialogProfileQrCodeBinding
+import com.github.kr328.clash.design.databinding.DialogProfilesMenuBinding
 import com.github.kr328.clash.design.dialog.AppBottomSheetDialog
 import com.github.kr328.clash.design.ui.ToastDuration
 import com.github.kr328.clash.design.util.*
@@ -31,13 +31,32 @@ class ProfilesDesign(
 ) : Design<ProfilesDesign.Request>(context) {
     sealed class Request {
         object UpdateAll : Request()
+
         object Create : Request()
-        data class Active(val profile: Profile) : Request()
-        data class Update(val profile: Profile) : Request()
-        data class Edit(val profile: Profile) : Request()
-        data class Duplicate(val profile: Profile) : Request()
-        data class ShareQrCode(val profile: Profile) : Request()
-        data class Delete(val profile: Profile) : Request()
+
+        data class Active(
+            val profile: Profile,
+        ) : Request()
+
+        data class Update(
+            val profile: Profile,
+        ) : Request()
+
+        data class Edit(
+            val profile: Profile,
+        ) : Request()
+
+        data class Duplicate(
+            val profile: Profile,
+        ) : Request()
+
+        data class ShareQrCode(
+            val profile: Profile,
+        ) : Request()
+
+        data class Delete(
+            val profile: Profile,
+        ) : Request()
     }
 
     private val binding =
@@ -163,7 +182,10 @@ class ProfilesDesign(
         dialog.dismiss()
     }
 
-    fun requestShareQrCode(dialog: Dialog, profile: Profile) {
+    fun requestShareQrCode(
+        dialog: Dialog,
+        profile: Profile,
+    ) {
         requests.trySend(Request.ShareQrCode(profile))
 
         dialog.dismiss()
@@ -172,35 +194,38 @@ class ProfilesDesign(
     suspend fun showProfileQrCode(profile: Profile) {
         if (profile.type != Profile.Type.Url || profile.source.isBlank()) return
 
-        val bitmap = try {
-            withContext(Dispatchers.Default) {
-                val matrix = QRCodeWriter().encode(
-                    profile.source, BarcodeFormat.QR_CODE, 768, 768,
-                    mapOf(EncodeHintType.CHARACTER_SET to "UTF-8")
-                )
-                val pixels = IntArray(matrix.width * matrix.height) { index ->
-                    if (matrix[index % matrix.width, index / matrix.width]) Color.BLACK else Color.WHITE
+        val bitmap =
+            try {
+                withContext(Dispatchers.Default) {
+                    val matrix =
+                        QRCodeWriter().encode(
+                            profile.source, BarcodeFormat.QR_CODE, 768, 768,
+                            mapOf(EncodeHintType.CHARACTER_SET to "UTF-8"),
+                        )
+                    val pixels =
+                        IntArray(matrix.width * matrix.height) { index ->
+                            if (matrix[index % matrix.width, index / matrix.width]) Color.BLACK else Color.WHITE
+                        }
+                    Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
                 }
-                Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+            } catch (_: WriterException) {
+                showToast(R.string.qr_code_generation_failed, ToastDuration.Long)
+                return
             }
-        } catch (_: WriterException) {
-            showToast(R.string.qr_code_generation_failed, ToastDuration.Long)
-            return
-        }
 
         withContext(Dispatchers.Main) {
             val binding = DialogProfileQrCodeBinding.inflate(context.layoutInflater)
             binding.qrCode.setImageBitmap(bitmap)
 
             suspendCancellableCoroutine<Unit> { continuation ->
-                val dialog = MaterialAlertDialogBuilder(context)
-                    .setTitle(R.string.share_qr_code)
-                    .setView(binding.root)
-                    .setPositiveButton(R.string.close) { _, _ -> }
-                    .setOnDismissListener {
-                        if (continuation.isActive) continuation.resume(Unit)
-                    }
-                    .show()
+                val dialog =
+                    MaterialAlertDialogBuilder(context)
+                        .setTitle(R.string.share_qr_code)
+                        .setView(binding.root)
+                        .setPositiveButton(R.string.close) { _, _ -> }
+                        .setOnDismissListener {
+                            if (continuation.isActive) continuation.resume(Unit)
+                        }.show()
 
                 continuation.invokeOnCancellation { dialog.dismiss() }
             }

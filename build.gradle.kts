@@ -71,8 +71,12 @@ subprojects {
             minSdk = 24
 
             project.name.let { name ->
-                namespace = if (name == "app") "com.github.kr328.clash"
-                else "com.github.kr328.clash.$name"
+                namespace =
+                    if (name == "app") {
+                        "com.github.kr328.clash"
+                    } else {
+                        "com.github.kr328.clash.$name"
+                    }
             }
 
             minSdk = 24
