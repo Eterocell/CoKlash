@@ -3,7 +3,7 @@ module cfa
 go 1.20
 
 require (
-	github.com/dlclark/regexp2 v1.12.0
+	github.com/dlclark/regexp2/v2 v2.16.2
 	github.com/metacubex/mihomo v1.19.34
 	golang.org/x/sync v0.11.0
 )
